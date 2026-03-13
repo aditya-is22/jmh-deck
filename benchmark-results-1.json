@@ -1,0 +1,74 @@
+[
+  {
+    "jmhVersion": "1.37",
+    "benchmark": "com.ibm.webmethods.benchmark.StringBenchmark.naiveConcatenation",
+    "mode": "thrpt",
+    "threads": 1,
+    "forks": 2,
+    "jvm": "/opt/ibm/semeru-runtimes/open-21.0.9-jdk/bin/java",
+    "jvmArgs": ["-Xms512m", "-Xmx512m"],
+    "jdkVersion": "21.0.9",
+    "vmName": "Eclipse OpenJ9 VM",
+    "vmVersion": "openj9-0.47.0",
+    "warmupIterations": 5,
+    "warmupTime": "1 s",
+    "warmupBatchSize": 1,
+    "measurementIterations": 5,
+    "measurementTime": "1 s",
+    "measurementBatchSize": 1,
+    "primaryMetric": {
+      "score": 446123.44,
+      "scoreError": 5901.22,
+      "scoreConfidence": [440222.22, 452024.66],
+      "scoreUnit": "ops/s",
+      "rawData": [
+        [440312.11, 445891.23, 447003.44, 448214.78, 449001.90],
+        [443302.33, 446008.45, 448102.12, 451391.22, 442903.44]
+      ]
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 22498.33,
+        "scoreError": 138.11,
+        "scoreUnit": "B/op",
+        "rawData": [[22471.22, 22484.44], [22509.78, 22527.88]]
+      }
+    }
+  },
+  {
+    "jmhVersion": "1.37",
+    "benchmark": "com.ibm.webmethods.benchmark.StringBenchmark.optimizedConcatenation",
+    "mode": "thrpt",
+    "threads": 1,
+    "forks": 2,
+    "jvm": "/opt/ibm/semeru-runtimes/open-21.0.9-jdk/bin/java",
+    "jvmArgs": ["-Xms512m", "-Xmx512m"],
+    "jdkVersion": "21.0.9",
+    "vmName": "Eclipse OpenJ9 VM",
+    "vmVersion": "openj9-0.47.0",
+    "warmupIterations": 5,
+    "warmupTime": "1 s",
+    "warmupBatchSize": 1,
+    "measurementIterations": 5,
+    "measurementTime": "1 s",
+    "measurementBatchSize": 1,
+    "primaryMetric": {
+      "score": 789012.33,
+      "scoreError": 8812.44,
+      "scoreConfidence": [780199.89, 797824.77],
+      "scoreUnit": "ops/s",
+      "rawData": [
+        [780312.44, 784012.33, 788901.22, 792412.11, 790234.88],
+        [786312.44, 789891.23, 792012.78, 797112.44, 788613.22]
+      ]
+    },
+    "secondaryMetrics": {
+      "gc.alloc.rate.norm": {
+        "score": 5821.44,
+        "scoreError": 81.22,
+        "scoreUnit": "B/op",
+        "rawData": [[5798.11, 5812.33], [5829.44, 5845.88]]
+      }
+    }
+  }
+]

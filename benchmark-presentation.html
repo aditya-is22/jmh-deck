@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JMH Microbenchmarking · IBM webMethods</title>
+  <style>
+    /* ── IBM Carbon–inspired light theme ─────────────────────────── */
+    :root {
+      --bg:            #f4f4f4;
+      --surface:       #ffffff;
+      --surface-2:     #f2f4f8;
+      --border:        #e0e0e0;
+      --text-primary:  #161616;
+      --text-secondary:#525252;
+      --text-helper:   #6f6f6f;
+      --blue:          #0f62fe;
+      --blue-dark:     #001141;
+      --blue-light:    #d0e2ff;
+      --green:         #24a148;
+      --green-light:   #defbe6;
+      --red:           #da1e28;
+      --red-light:     #fff1f1;
+      --orange:        #ff832b;
+      --yellow:        #f1c21b;
+      --font:          'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+      --font-mono:     'IBM Plex Mono', 'Consolas', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top navigation bar ─────────────────────────────────────── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 1rem;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    .nav-brand svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .slide-counter {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.075rem 0.3rem;
+      font-size: 0.6875rem;
+      font-family: var(--font-mono);
+    }
+
+    .keyboard-hint { font-size: 0.6875rem; color: var(--text-helper); }
+
+    .nav-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text-primary);
+      cursor: pointer;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8125rem;
+      font-family: var(--font);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--blue);
+    }
+
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Progress bar ───────────────────────────────────────────── */
+    .progress-bar-container {
+      height: 3px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--blue);
+      transition: width 0.35s ease;
+    }
+
+    /* ── Slide container ────────────────────────────────────────── */
+    .slides-wrapper { flex: 1; overflow: hidden; position: relative; }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 2.5rem 4rem;
+      display: none;
+      overflow-y: auto;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .slide.active { display: flex; flex-direction: column; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Hero / title slide ─────────────────────────────────────── */
+    .slide--hero {
+      background: var(--blue-dark);
+      color: #ffffff;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .hero-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #78a9ff;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title {
+      font-size: 3rem;
+      font-weight: 300;
+      line-height: 1.15;
+      max-width: 680px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title strong { font-weight: 700; color: #78a9ff; }
+
+    .hero-subtitle {
+      font-size: 1.125rem;
+      color: #c6c6c6;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-meta { display: flex; gap: 2rem; flex-wrap: wrap; }
+
+    .meta-item { display: flex; flex-direction: column; gap: 0.2rem; }
+
+    .meta-label {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8d8d8d;
+    }
+
+    .meta-value { font-size: 0.875rem; color: #f4f4f4; }
+
+    /* ── Standard content slide ─────────────────────────────────── */
+    .slide--content { background: var(--surface); }
+
+    .slide-header { margin-bottom: 1.75rem; }
+
+    .slide-tag {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 0.4rem;
+    }
+
+    .slide-title {
+      font-size: 1.875rem;
+      font-weight: 300;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .slide-title strong { font-weight: 600; }
+
+    .slide-divider {
+      width: 44px;
+      height: 3px;
+      background: var(--blue);
+      margin-top: 0.65rem;
+    }
+
+    /* ── Point list (Why Microbenchmarking slide) ───────────────── */
+    .point-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .point-list li {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 0.875rem 1.25rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: 2px;
+    }
+
+    .point-icon {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .point-body h3 {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.2rem;
+    }
+
+    .point-body p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* ── Card grid ──────────────────────────────────────────────── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: 2px;
+      padding: 1.125rem 1.25rem;
+    }
+
+    .card-number {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: var(--blue);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .card h3 {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .card p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* ── Annotation table ───────────────────────────────────────── */
+    .annotation-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      border: 1px solid var(--border);
+    }
+
+    .annotation-table th {
+      text-align: left;
+      padding: 0.55rem 1rem;
+      background: var(--blue);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .annotation-table td {
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .annotation-table tr:nth-child(even) td { background: var(--surface-2); }
+    .annotation-table tr:last-child td { border-bottom: none; }
+
+    .annotation-table td:first-child {
+      font-family: var(--font-mono);
+      color: #6929c4;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    /* ── Diff panels (code comparison) ─────────────────────────── */
+    .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    .diff-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .diff-panel--naive  { border-top: 3px solid var(--red); }
+    .diff-panel--optimized { border-top: 3px solid var(--green); }
+
+    .diff-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: #e8e8e8;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .diff-badge {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .diff-badge--naive     { background: var(--red-light);   color: var(--red); }
+    .diff-badge--optimized { background: var(--green-light); color: var(--green); }
+
+    .diff-header span { font-size: 0.75rem; color: var(--text-secondary); font-family: var(--font-mono); }
+
+    .diff-panel code {
+      display: block;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.65;
+      color: #161616;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* ── Syntax highlights ──────────────────────────────────────── */
+    .kw  { color: #0f62fe; font-weight: 600; }
+    .ann { color: #6929c4; }
+    .str { color: #198038; }
+    .cmt { color: #8d8d8d; font-style: italic; }
+    .num { color: #da1e28; }
+
+    /* ── Benchmark results layout ───────────────────────────────── */
+    .benchmark-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* Bar chart */
+    .chart-label-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.25rem;
+    }
+
+    .chart-label { font-size: 0.8125rem; color: var(--text-secondary); }
+
+    .chart-value {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-bar-bg {
+      width: 100%;
+      height: 28px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .chart-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* naive bar at 57.04% of optimized (450792/790224) */
+    .chart-bar--naive     { background: var(--orange); width: 0; }
+    .chart-bar--optimized { background: var(--blue);   width: 0; }
+
+    .chart-bar--naive.animated     { width: 57%; }
+    .chart-bar--optimized.animated { width: 100%; }
+
+    .speedup-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--blue-light);
+      border: 1px solid #a6c8ff;
+      color: var(--blue);
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 0.45rem 1rem;
+      border-radius: 2px;
+      margin-top: 0.5rem;
+    }
+
+    .variance-callout {
+      background: #fff8e1;
+      border: 1px solid var(--yellow);
+      border-left: 3px solid var(--yellow);
+      border-radius: 2px;
+      padding: 0.65rem 1rem;
+      font-size: 0.8125rem;
+      color: #5c4a00;
+      margin-top: 0.75rem;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.875rem;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.6875rem;
+      color: var(--text-helper);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-value {
+      font-size: 1.375rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-unit {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-left: 0.2rem;
+    }
+
+    .stat--naive     .stat-value { color: var(--orange); }
+    .stat--optimized .stat-value { color: var(--blue); }
+
+    .alloc-reduction {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      background: var(--green-light);
+      color: var(--green);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.375rem 0.75rem;
+      border-radius: 2px;
+      margin-top: 0.75rem;
+    }
+
+    /* ── Memory / GC slide ──────────────────────────────────────── */
+    .alloc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .alloc-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1.25rem;
+    }
+
+    .alloc-card h4 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.65rem;
+    }
+
+    .alloc-value { font-size: 1.75rem; font-weight: 700; }
+
+    .alloc-unit { font-size: 0.875rem; color: var(--text-secondary); }
+
+    .alloc--naive     .alloc-value { color: var(--orange); }
+    .alloc--optimized .alloc-value { color: var(--green); }
+
+    /* ── CI/CD pipeline ─────────────────────────────────────────── */
+    .pipeline-steps {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0;
+      margin-top: 0.75rem;
+    }
+
+    .pipeline-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.875rem 1.25rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      min-width: 110px;
+    }
+
+    .pipeline-arrow { color: var(--border); font-size: 1.25rem; margin: 0 0.25rem; }
+
+    .pipeline-step-icon  { font-size: 1.375rem; }
+    .pipeline-step-label { font-size: 0.75rem; font-weight: 600; text-align: center; }
+    .pipeline-step-sub   { font-size: 0.6875rem; color: var(--text-secondary); text-align: center; }
+
+    /* ── Key takeaways ──────────────────────────────────────────── */
+    .takeaways-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .takeaway-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .takeaway-icon { font-size: 1.625rem; }
+
+    .takeaway-card h3 { font-size: 0.9375rem; font-weight: 600; }
+
+    .takeaway-card p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* ── Utilities ──────────────────────────────────────────────── */
+    .mt-1 { margin-top: 0.5rem; }
+    .mt-2 { margin-top: 1rem; }
+    .mt-3 { margin-top: 1.5rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-secondary { color: var(--text-secondary); }
+
+    .footnote {
+      font-size: 0.6875rem;
+      color: var(--text-helper);
+      margin-top: auto;
+      padding-top: 1rem;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.05rem 0.3rem;
+    }
+
+    .diff-panel code,
+    .code-block code { background: none; border: none; padding: 0; }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation bar ──────────────────────────────────────────── -->
+<nav>
+  <div class="nav-brand">
+    <!-- IBM bars icon -->
+    <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+      <path d="M2 14h4v4H2zm6-4h4v12H8zm6-4h4v20h-4zm6 4h4v12h-4zm6 4h4v4h-4z"/>
+    </svg>
+    JMH Microbenchmarking · IBM webMethods
+  </div>
+  <div class="nav-controls">
+    <span class="keyboard-hint"><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd></span>
+    <span class="slide-counter">
+      Slide <span id="slideNum">1</span> of <span id="totalSlides">9</span>
+    </span>
+    <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)" disabled>← Prev</button>
+    <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">Next →</button>
+  </div>
+</nav>
+
+<!-- ── Progress bar ─────────────────────────────────────────────── -->
+<div class="progress-bar-container">
+  <div class="progress-bar" id="progressBar" style="width:11.11%"></div>
+</div>
+
+<!-- ── Slides ───────────────────────────────────────────────────── -->
+<div class="slides-wrapper">
+
+  <!-- ── Slide 1 · Title ─────────────────────────────────────── -->
+  <div class="slide slide--hero active" id="slide-1">
+    <div class="hero-tag">IBM webMethods · Engineering Excellence</div>
+    <h1 class="hero-title">JMH <strong>Microbenchmarking</strong></h1>
+    <p class="hero-subtitle">Measuring what actually matters — with precision</p>
+    <div class="hero-meta">
+      <div class="meta-item">
+        <span class="meta-label">Framework</span>
+        <span class="meta-value">OpenJDK JMH 1.37</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Runtime</span>
+        <span class="meta-value">Eclipse OpenJ9 · JDK 21.0.9</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Platform</span>
+        <span class="meta-value">IBM webMethods Integration</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Date</span>
+        <span class="meta-value">March 2026</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Slide 2 · Why Microbenchmarking? ─────────────────────── -->
+  <div class="slide slide--content" id="slide-2">
+    <div class="slide-header">
+      <div class="slide-tag">Motivation</div>
+      <h2 class="slide-title">Why <strong>Microbenchmarking?</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <ul class="point-list">
+      <li>
+        <div class="point-icon">1</div>
+        <div class="point-body">
+          <h3>Baselining Performance</h3>
+          <p>Establish a quantitative performance baseline for critical code paths before shipping. Compare across JDK versions, JVM implementations, and hardware without guessing — commit <code>jmh-results.json</code> as the single source of truth.</p>
+        </div>
+      </li>
+      <li>
+        <div class="point-icon">2</div>
+        <div class="point-body">
+          <h3>Failing Early</h3>
+          <p>Shift performance validation left into the CI pipeline. Catch regressions as required PR status checks — when fixes are cheapest — using a threshold such as <code>ops/s ≥ baseline × 0.95</code>.</p>
+        </div>
+      </li>
+      <li>
+        <div class="point-icon">3</div>
+        <div class="point-body">
+          <h3>Reproducing Rare Concurrency Bugs</h3>
+          <p>Amplify lock contention and shared-state races with JMH <code>@Group</code> benchmarks and configurable thread counts — making sporadic production bugs reproducible on a developer's laptop.</p>
+        </div>
+      </li>
+      <li>
+        <div class="point-icon">4</div>
+        <div class="point-body">
+          <h3>System Qualification</h3>
+          <p>Verify that integration components meet SLA targets on target hardware before go-live. Microbenchmarks expose hot-path bottlenecks far earlier than load tests or production APM monitoring.</p>
+        </div>
+      </li>
+      <li>
+        <div class="point-icon">5</div>
+        <div class="point-body">
+          <h3>Objective Code Reviews</h3>
+          <p>Replace "this feels faster" with numbers. Attach JMH result JSON to pull requests so reviewers immediately see the throughput and allocation impact of an algorithmic change.</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ── Slide 3 · What is JMH? ──────────────────────────────── -->
+  <div class="slide slide--content" id="slide-3">
+    <div class="slide-header">
+      <div class="slide-tag">Introduction</div>
+      <h2 class="slide-title">What is <strong>JMH?</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-number">01 · Precision</div>
+        <h3>JVM Warm-Up Aware</h3>
+        <p>Runs configurable warm-up iterations so the JIT compiler reaches steady state before measurements begin, eliminating cold-start noise from results.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">02 · Reliability</div>
+        <h3>Dead-Code Elimination Guard</h3>
+        <p>Uses <code>Blackhole</code> sinks and annotation-driven state to prevent the JIT from optimising away the very code you are measuring.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">03 · Flexibility</div>
+        <h3>Multiple Benchmark Modes</h3>
+        <p>Supports Throughput, Average Time, Sample Time, and Single Shot. Combine modes in one run using <code>@BenchmarkMode</code>.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">04 · Reproducibility</div>
+        <h3>Fork Isolation</h3>
+        <p>Each fork spawns a fresh JVM process, preventing profile pollution between test methods. Results include confidence intervals across forks.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">05 · Observability</div>
+        <h3>Rich Secondary Metrics</h3>
+        <p>Pluggable profilers (GC, perf, async-profiler) expose allocation rates, cache misses, and flame graphs alongside throughput numbers.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">06 · Integration</div>
+        <h3>Maven / Gradle Friendly</h3>
+        <p>Runs as a standard Maven/Gradle artefact. JSON, CSV, and text output formats integrate directly with CI dashboards and PR checks.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Slide 4 · JMH Annotations & Modes ───────────────────── -->
+  <div class="slide slide--content" id="slide-4">
+    <div class="slide-header">
+      <div class="slide-tag">Configuration</div>
+      <h2 class="slide-title">JMH <strong>Annotations &amp; Modes</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <table class="annotation-table">
+      <thead>
+        <tr>
+          <th>Annotation</th>
+          <th>Purpose</th>
+          <th>webMethods usage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>@Benchmark</td>
+          <td>Marks a method as a benchmark entry point</td>
+          <td>Wrap hot-path methods: serialisation, routing lookups</td>
+        </tr>
+        <tr>
+          <td>@BenchmarkMode</td>
+          <td>Select Throughput / AverageTime / SampleTime / SingleShot</td>
+          <td>Throughput for pipeline steps; AverageTime for single-doc transforms</td>
+        </tr>
+        <tr>
+          <td>@Warmup</td>
+          <td>Configure warm-up iterations and time</td>
+          <td>5 iterations × 1 s — matches our staging JVM warm-up profile</td>
+        </tr>
+        <tr>
+          <td>@Measurement</td>
+          <td>Configure measurement iterations and time</td>
+          <td>5 iterations × 1 s — keeps CI runs under 10 min</td>
+        </tr>
+        <tr>
+          <td>@Fork</td>
+          <td>Number of JVM forks (fresh JVM per fork)</td>
+          <td>2 forks for stable confidence intervals</td>
+        </tr>
+        <tr>
+          <td>@State</td>
+          <td>Lifecycle of benchmark state objects (Thread / Benchmark / Group)</td>
+          <td>Scope.Benchmark for shared document fixtures</td>
+        </tr>
+        <tr>
+          <td>@OutputTimeUnit</td>
+          <td>Unit for result display (SECONDS, MILLISECONDS, MICROSECONDS)</td>
+          <td>SECONDS for throughput, MICROSECONDS for latency</td>
+        </tr>
+        <tr>
+          <td>@Setup / @TearDown</td>
+          <td>Fixture initialisation/cleanup outside measurement window</td>
+          <td>Pre-load XML docs, open DB connections before the hot loop</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="footnote">Run via Maven: <code>mvn verify -Pbenchmark</code> · Output: JSON to <code>target/jmh-results.json</code></p>
+  </div>
+
+  <!-- ── Slide 5 · Code diff ──────────────────────────────────── -->
+  <div class="slide slide--content" id="slide-5">
+    <div class="slide-header">
+      <div class="slide-tag">Implementation</div>
+      <h2 class="slide-title">Naive vs <strong>Optimised</strong> String Concatenation</h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="diff-grid">
+      <div class="diff-panel diff-panel--naive">
+        <div class="diff-header">
+          <span class="diff-badge diff-badge--naive">Naive</span>
+          <span>StringBenchmark · naiveConcatenation</span>
+        </div>
+        <code><span class="ann">@Benchmark</span>
+<span class="ann">@BenchmarkMode</span>(Mode.Throughput)
+<span class="ann">@OutputTimeUnit</span>(TimeUnit.SECONDS)
+<span class="kw">public</span> String naiveConcatenation() {
+  String result = <span class="str">""</span>;
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; items.size(); i++) {
+    result += items.get(i); <span class="cmt">// new String each iter</span>
+  }
+  <span class="kw">return</span> result;
+}
+
+<span class="cmt">// Alloc: ~22.5 KB/op
+// Each += creates a new String object
+// GC pressure grows with list length</span></code>
+      </div>
+      <div class="diff-panel diff-panel--optimized">
+        <div class="diff-header">
+          <span class="diff-badge diff-badge--optimized">Optimised</span>
+          <span>StringBenchmark · optimizedConcatenation</span>
+        </div>
+        <code><span class="ann">@Benchmark</span>
+<span class="ann">@BenchmarkMode</span>(Mode.Throughput)
+<span class="ann">@OutputTimeUnit</span>(TimeUnit.SECONDS)
+<span class="kw">public</span> String optimizedConcatenation() {
+  StringBuilder sb = <span class="kw">new</span> StringBuilder();
+  <span class="kw">for</span> (String item : items) {
+    sb.append(item); <span class="cmt">// reuses buffer</span>
+  }
+  <span class="kw">return</span> sb.toString();
+}
+
+<span class="cmt">// Alloc: ~5.8 KB/op
+// Single buffer; no intermediate Strings
+// 74% less GC pressure</span></code>
+      </div>
+    </div>
+    <p class="footnote mt-2">
+      State: <code>@State(Scope.Benchmark)</code> · items = 100-element List&lt;String&gt; pre-loaded in <code>@Setup</code>
+      · Forks: 2 · Warmup: 5 × 1 s · Measurement: 5 × 1 s · JVM: OpenJ9 JDK 21.0.9
+    </p>
+  </div>
+
+  <!-- ── Slide 6 · Benchmark Results ─────────────────────────── -->
+  <div class="slide slide--content" id="slide-6">
+    <div class="slide-header">
+      <div class="slide-tag">Results · results_20260313_080437.json</div>
+      <h2 class="slide-title">Benchmark <strong>Results</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="benchmark-layout">
+      <!-- Left: bar chart -->
+      <div>
+        <div class="chart-label-row">
+          <span class="chart-label">Naive (String +=)</span>
+          <span class="chart-value">450,792 ops/s</span>
+        </div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar chart-bar--naive" id="naiveBar"></div>
+        </div>
+        <div class="chart-label-row">
+          <span class="chart-label">Optimised (StringBuilder)</span>
+          <span class="chart-value">790,224 ops/s</span>
+        </div>
+        <div class="chart-bar-bg">
+          <div class="chart-bar chart-bar--optimized" id="optBar"></div>
+        </div>
+        <div class="speedup-badge">⚡ ~1.75× faster throughput</div>
+        <div class="variance-callout mt-2">
+          ⚠ Run-to-run variance: 1.72×–1.77× across 3 independent runs.
+          Results are stable; report the midpoint <strong>1.75×</strong>.
+        </div>
+      </div>
+      <!-- Right: stat cards -->
+      <div>
+        <div class="stats-grid">
+          <div class="stat-card stat--naive">
+            <div class="stat-label">Naive throughput</div>
+            <div class="stat-value">450,792<span class="stat-unit">ops/s</span></div>
+          </div>
+          <div class="stat-card stat--optimized">
+            <div class="stat-label">Optimised throughput</div>
+            <div class="stat-value">790,224<span class="stat-unit">ops/s</span></div>
+          </div>
+          <div class="stat-card stat--naive">
+            <div class="stat-label">Naive alloc/op</div>
+            <div class="stat-value">22.53<span class="stat-unit">KB/op</span></div>
+          </div>
+          <div class="stat-card stat--optimized">
+            <div class="stat-label">Optimised alloc/op</div>
+            <div class="stat-value">5.84<span class="stat-unit">KB/op</span></div>
+          </div>
+        </div>
+        <div class="alloc-reduction mt-2">✓ 74% less heap allocation per operation</div>
+        <p class="text-sm text-secondary mt-2">
+          Config: 2 forks · 5 warmup · 5 measurement · 1 s each<br>
+          JVM: Eclipse OpenJ9 21.0.9 · Mode: Throughput (ops/s)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Slide 7 · Memory & GC Impact ─────────────────────────── -->
+  <div class="slide slide--content" id="slide-7">
+    <div class="slide-header">
+      <div class="slide-tag">Memory Analysis</div>
+      <h2 class="slide-title">Memory &amp; <strong>GC Impact</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="alloc-grid">
+      <div class="alloc-card alloc--naive">
+        <h4>Naive · String +=</h4>
+        <div class="alloc-value">22.53 <span class="alloc-unit">KB / op</span></div>
+        <p class="text-sm text-secondary mt-1">
+          Each iteration allocates a new <code>String</code> object. For a 100-item list
+          that is ~100 discardable strings plus final concatenation overhead, driving
+          frequent Young-GC collections.
+        </p>
+      </div>
+      <div class="alloc-card alloc--optimized">
+        <h4>Optimised · StringBuilder</h4>
+        <div class="alloc-value">5.84 <span class="alloc-unit">KB / op</span></div>
+        <p class="text-sm text-secondary mt-1">
+          A single <code>StringBuilder</code> grows its internal char array in-place.
+          Only one result <code>String</code> is created per operation at the very end —
+          dramatically reducing GC pressure.
+        </p>
+      </div>
+    </div>
+    <div class="alloc-reduction mt-2">
+      ✓ ~74% reduction in heap allocation (22.53 → 5.84 KB/op) · ~3.9× less GC pressure
+    </div>
+    <div class="card mt-3">
+      <div class="card-number">Why This Matters at Scale</div>
+      <h3>Allocation → GC Pause → Latency Spike</h3>
+      <p>
+        At 790,000 ops/s the optimised implementation saves roughly
+        <strong>13.2 GB/s</strong> of allocation pressure compared to the naive approach.
+        That translates directly to fewer Young-GC pauses and more predictable tail latency —
+        critical for IBM webMethods message-processing pipelines.
+      </p>
+    </div>
+    <p class="footnote">
+      Profiler: <code>gc.alloc.rate.norm</code> (JMH GC profiler) · Measured in steady state after JIT warm-up
+    </p>
+  </div>
+
+  <!-- ── Slide 8 · CI/CD Integration ─────────────────────────── -->
+  <div class="slide slide--content" id="slide-8">
+    <div class="slide-header">
+      <div class="slide-tag">Engineering Workflow</div>
+      <h2 class="slide-title">Integrating JMH in <strong>CI/CD</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="pipeline-steps">
+      <div class="pipeline-step">
+        <span class="pipeline-step-icon">📝</span>
+        <span class="pipeline-step-label">PR Opened</span>
+        <span class="pipeline-step-sub">Developer pushes change</span>
+      </div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step">
+        <span class="pipeline-step-icon">⚙️</span>
+        <span class="pipeline-step-label">mvn verify</span>
+        <span class="pipeline-step-sub">-Pbenchmark · JSON out</span>
+      </div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step">
+        <span class="pipeline-step-icon">📊</span>
+        <span class="pipeline-step-label">Threshold Check</span>
+        <span class="pipeline-step-sub">ops/s ≥ baseline × 0.95</span>
+      </div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step">
+        <span class="pipeline-step-icon">🔴🟢</span>
+        <span class="pipeline-step-label">Pass / Fail</span>
+        <span class="pipeline-step-sub">Block merge on regression</span>
+      </div>
+      <span class="pipeline-arrow">→</span>
+      <div class="pipeline-step">
+        <span class="pipeline-step-icon">📈</span>
+        <span class="pipeline-step-label">Trend Dashboard</span>
+        <span class="pipeline-step-sub">Historical ops/s chart</span>
+      </div>
+    </div>
+    <div class="card-grid mt-3">
+      <div class="card">
+        <div class="card-number">GitHub Actions</div>
+        <h3>Benchmark Gate</h3>
+        <p>Run JMH as a required status check. Store <code>jmh-results.json</code> as a build artefact and compare against the baseline committed in the repo.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">Jenkins / TeamCity</div>
+        <h3>Performance Plugin</h3>
+        <p>Parse JMH JSON output with the Performance Plugin. Define pass/fail thresholds per benchmark method; fail the build on any regression &gt; 5%.</p>
+      </div>
+      <div class="card">
+        <div class="card-number">Grafana / SonarQube</div>
+        <h3>Trend Visualisation</h3>
+        <p>Feed JSON results into Grafana custom dashboards or SonarQube custom metrics for long-term performance trend tracking across releases.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Slide 9 · Key Takeaways ──────────────────────────────── -->
+  <div class="slide slide--content" id="slide-9">
+    <div class="slide-header">
+      <div class="slide-tag">Summary</div>
+      <h2 class="slide-title">Key <strong>Takeaways</strong></h2>
+      <div class="slide-divider"></div>
+    </div>
+    <div class="takeaways-grid">
+      <div class="takeaway-card">
+        <div class="takeaway-icon">🎯</div>
+        <h3>Trust the Numbers</h3>
+        <p>JMH eliminates JIT noise, dead-code removal, and warm-up bias. The 1.75× speedup is a real, reproducible measurement — not an estimate.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="takeaway-icon">🏎️</div>
+        <h3>Throughput Uplift</h3>
+        <p>StringBuilder delivers <strong>790,224 ops/s</strong> vs <strong>450,792 ops/s</strong> — a ~1.75× throughput gain on OpenJ9 JDK 21.0.9 for 100-item list concatenation.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="takeaway-icon">♻️</div>
+        <h3>74% Less GC Pressure</h3>
+        <p>Allocation drops from 22.53 KB/op to 5.84 KB/op. Fewer GC pauses mean more predictable tail latency in production pipelines.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="takeaway-icon">🔁</div>
+        <h3>Shift Left</h3>
+        <p>Gate PRs on benchmark thresholds using GitHub Actions or Jenkins. Catch regressions before staging — when they are cheapest to fix.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="takeaway-icon">🔬</div>
+        <h3>Profiler Insights</h3>
+        <p>Use <code>gc.alloc.rate.norm</code>, async-profiler, and Linux perf to go beyond ops/s and understand <em>why</em> code is fast or slow.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="takeaway-icon">📂</div>
+        <h3>Commit Results</h3>
+        <p>Store JMH JSON artefacts in the repo alongside benchmark code. Make performance a first-class, version-controlled engineering artefact.</p>
+      </div>
+    </div>
+    <p class="footnote">
+      Source data: results_20260313_080437.json · benchmark-results-1.json · benchmark-results-2.json
+      · JMH 1.37 · Eclipse OpenJ9 21.0.9
+    </p>
+  </div>
+
+</div><!-- /slides-wrapper -->
+
+<script>
+  const TOTAL = 9;
+  let current = 1;
+
+  function goTo(n) {
+    document.getElementById('slide-' + current).classList.remove('active');
+    current = n;
+    document.getElementById('slide-' + current).classList.add('active');
+
+    document.getElementById('slideNum').textContent = current;
+    document.getElementById('progressBar').style.width = ((current / TOTAL) * 100) + '%';
+    document.getElementById('prevBtn').disabled = (current === 1);
+    document.getElementById('nextBtn').disabled = (current === TOTAL);
+
+    // Animate benchmark bars when the results slide becomes active
+    if (current === 6) {
+      setTimeout(function () {
+        document.getElementById('naiveBar').classList.add('animated');
+        document.getElementById('optBar').classList.add('animated');
+      }, 200);
+    }
+  }
+
+  function changeSlide(dir) {
+    var next = current + dir;
+    if (next >= 1 && next <= TOTAL) goTo(next);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeSlide(-1);
+  });
+
+  goTo(1);
+</script>
+</body>
+</html>
